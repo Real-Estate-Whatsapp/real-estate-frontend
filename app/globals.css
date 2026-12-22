@@ -10,17 +10,179 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-playfair);
+  /* Luxury palette for the public site; flips with the .dark class on <html> */
+  --color-lx-bg: var(--lx-bg);
+  --color-lx-fg: var(--lx-fg);
+  --color-lx-gold: var(--lx-gold);
+  --color-lx-ink: var(--lx-ink);
+  --color-lx-card: var(--lx-card-a);
+  --color-lx-panel: var(--lx-panel);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Luxury theme tokens. Light = ivory & deep gold, dark = black & bright gold. */
+:root {
+  --lx-bg: #f7f3ea;
+  --lx-fg: #17140d;
+  --lx-card-a: #ffffff;
+  --lx-card-b: #fbf8f1;
+  --lx-panel: rgba(255, 253, 248, 0.94);
+  --lx-gold: #9a6f00;
+  --lx-ink: #0b2a55;
+  --lx-hero-a: rgba(247, 243, 234, 0.97);
+  --lx-hero-b: rgba(247, 243, 234, 0.82);
+  --lx-hero-c: rgba(247, 243, 234, 0.2);
+  --lx-g1: #6e4f00;
+  --lx-g2: #a87a00;
+  --lx-g3: #c9971a;
+  --lx-sh-a: #ebe4d4;
+  --lx-sh-b: #f8f3e8;
+  --lx-shadow: rgba(90, 65, 15, 0.22);
+}
+.dark {
+  color-scheme: dark; /* native date pickers / scrollbars follow dark mode */
+  --lx-bg: #0b0b0e;
+  --lx-fg: #ffffff;
+  --lx-card-a: #17171c;
+  --lx-card-b: #0f0f13;
+  --lx-panel: rgba(18, 18, 22, 0.95);
+  --lx-gold: #f5c84c;
+  --lx-ink: #ffffff;
+  --lx-hero-a: rgba(11, 11, 14, 0.95);
+  --lx-hero-b: rgba(11, 11, 14, 0.75);
+  --lx-hero-c: rgba(11, 11, 14, 0.35);
+  --lx-g1: #fff1b8;
+  --lx-g2: #f5c84c;
+  --lx-g3: #d4a017;
+  --lx-sh-a: #1a1a1f;
+  --lx-sh-b: #26262c;
+  --lx-shadow: rgba(0, 0, 0, 0.9);
+}
+
+/* The site is designed light-only. A dark-mode foreground here made typed
+   text and placeholders white-on-white in inputs, so it was removed. */
+:root {
+  color-scheme: light;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Shimmer loading placeholder                                        */
+/* ------------------------------------------------------------------ */
+@keyframes shimmer {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -120% 0;
+  }
+}
+
+/* Same sweep as the Terragi site: soft band, 1.5s ease-in-out. Skeletons are
+   built in the exact shape of the UI they stand in for. */
+.shimmer {
+  background: linear-gradient(90deg, var(--lx-sh-a) 0%, var(--lx-sh-b) 40%, var(--lx-sh-a) 80%);
+  background-size: 220% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* Shimmer for dark (luxury) surfaces — used on the home page */
+.shimmer-dark {
+  background: linear-gradient(90deg, var(--lx-sh-a) 0%, var(--lx-sh-b) 40%, var(--lx-sh-a) 80%);
+  background-size: 220% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-up {
+  animation: fade-up 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer,
+  .shimmer-dark,
+  .fade-up {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  City photo background (login / signup / password pages)           */
+/* ------------------------------------------------------------------ */
+@keyframes fx-twinkle {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.8; }
+}
+.fx-twinkle { animation: fx-twinkle 4s ease-in-out infinite; }
+
+
+
+
+/* Slow cinematic zoom on the photo (pins ride along) */
+@keyframes fx-kenburns {
+  from { scale: 1; }
+  to { scale: 1.07; }
+}
+.fx-kenburns {
+  transform-origin: 60% 55%;
+  animation: fx-kenburns 28s ease-in-out infinite alternate;
+}
+
+@keyframes fx-blink {
+  0%, 49%, 100% { opacity: 1; }
+  50%, 99% { opacity: 0.15; }
+}
+.fx-blink { animation: fx-blink 1.8s steps(1) infinite; }
+
+
+/* Property pins and the requirement -> inventory "match" */
+@keyframes fx-pin {
+  0%, 4% { opacity: 0; transform: translateY(14px) scale(0.9); }
+  10%, 70% { opacity: 1; transform: translateY(0) scale(1); }
+  78%, 100% { opacity: 0; transform: translateY(-6px) scale(0.98); }
+}
+.fx-pin {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: fx-pin 12s ease-out infinite;
+}
+@keyframes fx-match-line {
+  0%, 30% { stroke-dashoffset: 900; opacity: 0; }
+  34% { opacity: 1; }
+  50%, 68% { stroke-dashoffset: 0; opacity: 1; }
+  78%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+.fx-match-line { stroke-dasharray: 900; animation: fx-match-line 12s ease-in-out infinite; }
+@keyframes fx-match-badge {
+  0%, 48% { opacity: 0; transform: scale(0.6); }
+  54%, 70% { opacity: 1; transform: scale(1); }
+  78%, 100% { opacity: 0; transform: scale(1); }
+}
+.fx-match-badge {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fx-match-badge 12s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-twinkle, .fx-blink, .fx-match-line, .fx-match-badge, .fx-kenburns {
+    animation: none;
+  }
+  .fx-pin { animation: none; opacity: 1; }
 }
