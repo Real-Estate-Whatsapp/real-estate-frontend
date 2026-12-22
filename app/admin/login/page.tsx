@@ -1,9 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import AuthShell, { goldButtonClass, goldInputClass, Spinner } from "@/components/AuthShell";
+import PasswordInput from "@/components/PasswordInput";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import api from "@/lib/api";
-import { setAdminSession, setAuthToken, isAdminEmail, ADMIN_EMAILS } from "@/lib/auth";
+import api, { apiErrorMessage } from "@/lib/api";
+import {
+  getAdminSession,
+  isAdminEmail,
+  setAdminSession,
+  setAuthToken,
+} from "@/lib/auth";
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
@@ -12,96 +20,85 @@ export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Already signed in → straight to the dashboard.
+  useEffect(() => {
+    const s = getAdminSession();
+    if (s && isAdminEmail(s.email)) router.replace("/admin/dashboard");
+  }, [router]);
+
+  const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
     try {
-      // Step 1: Authenticate with email + password via real JWT login
-      const res = await api.post("/api/auth/login", { email, password });
+      const res = await api.post("/api/auth/login", {
+        email: email.trim().toLowerCase(),
+        password,
+      });
       const { token, user } = res.data;
 
-      // Step 2: Verify the logged-in user is an authorized admin
       if (!isAdminEmail(user.email)) {
-        setError("Access denied. Your email is not authorized for admin access.");
+        setError("This account does not have admin access.");
         setLoading(false);
         return;
       }
 
-      // Step 3: Create admin session
-      const adminSession = {
+      setAdminSession({
         _id: user._id,
         name: user.name,
         email: user.email,
         phone: user.phone,
         token,
-      };
-      setAdminSession(adminSession);
+      });
       setAuthToken(token);
-
-      router.push("/admin/requirements");
-    } catch (err: any) {
-      setError(
-        err.response?.data?.message || "Invalid email or password"
-      );
+      router.push("/admin/dashboard");
+    } catch (err) {
+      setError(apiErrorMessage(err, "Invalid email or password"));
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
-        <div className="mb-6 text-center">
-          <h2 className="text-2xl font-bold text-gray-900">Admin Login</h2>
-          <p className="text-sm text-gray-500 mt-2">
-            Authorized admins only: {ADMIN_EMAILS.join(", ")}
-          </p>
+    <AuthShell
+      theme="gold"
+      badge="Admin"
+      title="Admin Login"
+      subtitle="Requirements, matches and broker contacts. Authorized Terragi accounts only."
+    >
+      {error && (
+        <div className="mb-4 rounded-xl border border-red-400/30 bg-red-500/15 px-4 py-3 text-sm text-red-100">
+          {error}
         </div>
-
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 rounded text-sm">
-            {error}
+      )}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-white/75">Email address</span>
+          <input
+            type="email"
+            required
+            autoFocus
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@terragi.in"
+            className={goldInputClass}
+          />
+        </label>
+        <div>
+          <div className="mb-1.5 flex items-center justify-between text-sm font-medium text-white/75">
+            <span>Password</span>
+            <Link href="/forgot-password" className="text-xs text-[#f5c84c]/70 hover:text-[#ffd970]">
+              Forgot password?
+            </Link>
           </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Email
-            </label>
-            <input
-              type="email"
-              className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-black outline-none"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="b@terragi.in"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Password
-            </label>
-            <input
-              type="password"
-              className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-black outline-none"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-2 bg-black hover:bg-gray-800 text-white text-sm font-medium rounded-lg disabled:opacity-50 transition"
-          >
-            {loading ? "Signing in..." : "Sign In"}
-          </button>
-        </form>
-
-        <p className="mt-6 text-sm text-center text-gray-500">
-          Only {ADMIN_EMAILS.length} authorized admin accounts can access this area.
-        </p>
-      </div>
-    </div>
+          <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" gold />
+        </div>
+        <button type="submit" disabled={loading} className={goldButtonClass}>
+          {loading && <Spinner />}
+          {loading ? "Logging in…" : "Admin Login"}
+        </button>
+      </form>
+    </AuthShell>
   );
 }
