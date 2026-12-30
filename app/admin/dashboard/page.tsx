@@ -238,7 +238,6 @@ export default function DashboardPage() {
     return out;
   }, [items]);
 
-  const withStrong = items.filter((i) => i.matchCounts.exact > 0).length;
   const filtersActive = preset !== "all" || !!q;
 
   return (
@@ -256,12 +255,6 @@ export default function DashboardPage() {
             label={preset === "all" ? "Total" : "In range"}
             value={stats?.total}
             loading={!stats}
-          />
-          <StatTile
-            label="With 100% match"
-            value={stats?.withExact ?? (initialLoading ? undefined : withStrong)}
-            loading={!stats && initialLoading}
-            accent
           />
         </div>
       </div>

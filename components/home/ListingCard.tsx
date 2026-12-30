@@ -47,6 +47,21 @@ export default function ListingCard({
     { k: "Segment", v: item.segment ? humanize(item.segment) : null },
   ].filter((f) => f.v) as { k: string; v: string }[];
 
+  // What the message said about this property, as small chips.
+  const b = (item.building ?? {}) as Record<string, unknown>;
+  const am = (item.amenities ?? {}) as Record<string, unknown>;
+  const ad = item.address ?? {};
+  const details = [
+    ad.society && ad.society !== item.project?.name ? ad.society : null,
+    ad.block ? `Block ${ad.block}` : null,
+    ad.tower ? `Tower ${ad.tower}` : null,
+    typeof b.facing === "string" && b.facing ? `${humanize(b.facing)} facing` : null,
+    am.parkFacing === true ? "Park facing" : null,
+    am.poolFacing === true ? "Pool facing" : null,
+    am.corner === true ? "Corner" : null,
+    typeof b.floorPlan === "string" && b.floorPlan ? humanize(b.floorPlan) : null,
+  ].filter(Boolean) as string[];
+
   return (
     <article
       onClick={onOpen}
@@ -95,6 +110,16 @@ export default function ListingCard({
           <span className="font-sans text-base font-medium text-lx-fg/45">Price on request</span>
         )}
       </p>
+
+      {details.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {details.map((d) => (
+            <span key={d} className="rounded-full border border-lx-fg/[0.08] bg-lx-fg/[0.03] px-2.5 py-0.5 text-[11px] font-medium text-lx-fg/70">
+              {d}
+            </span>
+          ))}
+        </div>
+      )}
 
       {facts.length > 0 && (
         <dl className="mt-5 grid grid-cols-3 gap-3 border-t border-lx-fg/[0.06] pt-4">

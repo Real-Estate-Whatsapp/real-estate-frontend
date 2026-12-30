@@ -63,9 +63,10 @@ interface Filters {
   bedrooms: string;
   furnishing: string;
   max: string;
+  locality: string;
 }
 
-const EMPTY: Filters = { transactionType: "", type: "", segment: "", bedrooms: "", furnishing: "", max: "" };
+const EMPTY: Filters = { transactionType: "", type: "", segment: "", bedrooms: "", furnishing: "", max: "", locality: "" };
 
 export default function Home() {
   const router = useRouter();
@@ -95,6 +96,14 @@ function Browse({ firstName }: { firstName?: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<PublicListing | null>(null);
+  // Localities (Proptally names) that have listings, busiest first.
+  const [localities, setLocalities] = useState<{ value: string; label: string }[]>([]);
+  useEffect(() => {
+    api
+      .get<{ locality: string; count: number }[]>("/api/inventory/localities")
+      .then((res) => setLocalities(res.data.map((l) => ({ value: l.locality, label: `${l.locality} (${l.count})` }))))
+      .catch(() => setLocalities([]));
+  }, []);
 
   const requestId = useRef(0);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -127,6 +136,7 @@ function Browse({ firstName }: { firstName?: string }) {
             minBedrooms: filters.bedrooms || undefined,
             maxBedrooms: filters.bedrooms || undefined,
             furnishing: filters.furnishing || undefined,
+            locality: filters.locality || undefined,
             maxPrice: !isRent && filters.max ? filters.max : undefined,
             maxRent: isRent && filters.max ? filters.max : undefined,
           },
@@ -297,6 +307,9 @@ function Browse({ firstName }: { firstName?: string }) {
             </div>
 
             <div className="mt-4 flex flex-wrap items-center gap-2">
+              {localities.length > 0 && (
+                <FilterSelect label="Locality" value={filters.locality} onChange={set("locality")} options={localities} />
+              )}
               <FilterSelect label="Property type" value={filters.type} onChange={set("type")} options={TYPE_OPTIONS} />
               <FilterSelect
                 label="Segment"
