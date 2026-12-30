@@ -275,23 +275,15 @@ export default function DashboardPage() {
           <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight">Requirements</h1>
         </div>
 
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-7 sm:gap-3">
-          <StatTile label="Today" value={totals?.today ?? stats?.today} loading={!stats && !totals} />
-          <StatTile
-            label={preset === "all" ? "Requirements" : "In range"}
-            value={totals?.total}
-            loading={!totals}
-            hint={totals ? `${totals.unique.toLocaleString("en-IN")} unique · ${totals.reposts} re-posts` : undefined}
-          />
-          {/* Each requirement counted once, by its best match (all data, from the backend). */}
-          {/* Inventory listings that match some requirement — each listing counted once, at its best %. */}
-          <StatTile label="100% match" value={totals?.inv100} loading={!totals} tone="green" hint="inventory" />
-          <StatTile label="90%+ match" value={totals?.inv90} loading={!totals} tone="blue" hint="inventory · 90–99%" />
-          <StatTile label="80%+ match" value={totals?.inv80} loading={!totals} tone="amber" hint="inventory · 80–89%" />
-          <StatTile label="Inventory" value={totals?.inventoryTotal} loading={!totals} hint={totals ? `${totals.invMatched.toLocaleString("en-IN")} match 80%+` : undefined} />
-          <StatTile label="No match" value={totals?.noMatch} loading={!totals} tone="red" hint="requirements · below 80%" />
-        </div>
+        <p className="text-sm text-lx-fg/60">
+          Today:{" "}
+          <span className="font-semibold tabular-nums text-lx-fg">{(totals?.today ?? stats?.today ?? 0).toLocaleString("en-IN")}</span>{" "}
+          new requirements{preset !== "all" && <span className="text-lx-fg/45"> · totals below are for the selected range</span>}
+        </p>
       </div>
+
+      {/* Totals as a tree: all data, from GET /api/admin/requirements/stats */}
+      <StatsTree t={totals} />
 
       {/* Filter bar */}
       <div className="sticky top-16 z-20 -mx-4 mt-8 border-b border-lx-fg/5 bg-lx-bg/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
@@ -443,42 +435,6 @@ export default function DashboardPage() {
   );
 }
 
-function StatTile({
-  label,
-  value,
-  loading,
-  hint,
-  accent,
-  tone,
-}: {
-  label: string;
-  value?: number;
-  loading?: boolean;
-  hint?: string;
-  accent?: boolean;
-  tone?: "green" | "blue" | "amber" | "red";
-}) {
-  const toneText = tone === "green" ? "text-emerald-600" : tone === "blue" ? "text-sky-600" : tone === "amber" ? "text-amber-600" : tone === "red" ? "text-rose-600" : accent ? "text-emerald-600" : "";
-  const dot = tone === "green" ? "bg-emerald-500" : tone === "blue" ? "bg-sky-500" : tone === "amber" ? "bg-amber-500" : tone === "red" ? "bg-rose-500" : "";
-  return (
-    <div className="min-w-[6.5rem] rounded-2xl border border-lx-fg/5 bg-lx-card px-4 py-3">
-      <p className="flex items-center gap-1.5 truncate text-xs font-medium text-lx-fg/58">
-        {dot && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />}
-        {label}
-      </p>
-      {loading ? (
-        <ShimmerBlock className="mt-1.5 h-7 w-12" />
-      ) : (
-        <p
-          className={`mt-0.5 text-2xl font-semibold tabular-nums tracking-tight ${toneText}`}
-        >
-          {(value ?? 0).toLocaleString("en-IN")}
-        </p>
-      )}
-      {hint && !loading && <p className="text-[10px] text-lx-fg/50">{hint}</p>}
-    </div>
-  );
-}
 
 function EmptyState({ filtered }: { filtered: boolean }) {
   return (
@@ -496,6 +452,137 @@ function EmptyState({ filtered }: { filtered: boolean }) {
           ? "Try a wider date range or clear the search."
           : "New requirements will show up here as they come in."}
       </p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Totals tree                                                        */
+/* ------------------------------------------------------------------ */
+
+const TONES = {
+  green: { dot: "bg-emerald-500", text: "text-emerald-600", bar: "bg-emerald-500" },
+  blue: { dot: "bg-sky-500", text: "text-sky-600", bar: "bg-sky-500" },
+  amber: { dot: "bg-amber-500", text: "text-amber-600", bar: "bg-amber-500" },
+  red: { dot: "bg-rose-500", text: "text-rose-600", bar: "bg-rose-400" },
+  grey: { dot: "bg-lx-fg/30", text: "text-lx-fg/60", bar: "bg-lx-fg/15" },
+} as const;
+type Tone = keyof typeof TONES;
+
+const fmt = (n?: number) => (n ?? 0).toLocaleString("en-IN");
+const pct = (n: number, of: number) => (of > 0 ? Math.round((n / of) * 100) : 0);
+
+/** One row of the tree: └─ ● label ........ value (x%) */
+function Leaf({ label, value, of, tone, last, note }: { label: string; value: number; of: number; tone: Tone; last?: boolean; note?: string }) {
+  return (
+    <li className="relative flex items-center gap-3 py-1.5 pl-6">
+      {/* tree connector */}
+      <span className={`absolute left-2 top-0 w-px bg-lx-fg/15 ${last ? "h-1/2" : "h-full"}`} />
+      <span className="absolute left-2 top-1/2 h-px w-3 bg-lx-fg/15" />
+      <span className={`h-2 w-2 shrink-0 rounded-full ${TONES[tone].dot}`} />
+      <span className="min-w-0 flex-1 truncate text-sm text-lx-fg/75">
+        {label}
+        {note && <span className="ml-1.5 text-xs text-lx-fg/45">{note}</span>}
+      </span>
+      <span className="w-10 text-right text-xs tabular-nums text-lx-fg/45">{pct(value, of)}%</span>
+      <span className={`w-16 text-right text-base font-semibold tabular-nums ${TONES[tone].text}`}>{fmt(value)}</span>
+    </li>
+  );
+}
+
+function SplitBar({ parts, of }: { parts: { value: number; tone: Tone }[]; of: number }) {
+  return (
+    <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-lx-fg/[0.06]">
+      {parts.map((p, i) => (
+        <span key={i} className={TONES[p.tone].bar} style={{ width: `${pct(p.value, of)}%` }} />
+      ))}
+    </div>
+  );
+}
+
+function StatsTree({ t }: { t?: RequirementStats }) {
+  if (!t) {
+    return (
+      <div className="mt-6 grid gap-4 md:grid-cols-2">
+        <ShimmerBlock className="h-64 rounded-3xl" />
+        <ShimmerBlock className="h-64 rounded-3xl" />
+      </div>
+    );
+  }
+  const notMatching = Math.max(0, t.inventoryTotal - t.invMatched);
+  return (
+    <div className="mt-6 grid gap-4 md:grid-cols-2">
+      {/* Requirements branch */}
+      <section className="rounded-3xl border border-lx-fg/[0.07] bg-lx-card p-5">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-display text-xl font-semibold">Requirements</h2>
+          <span className="font-display text-3xl font-semibold tabular-nums">{fmt(t.total)}</span>
+        </div>
+        <p className="text-xs text-lx-fg/50">Every requirement in the database</p>
+
+        <ul className="mt-3">
+          <li className="relative py-1.5 pl-6">
+            <span className="absolute left-2 top-0 h-full w-px bg-lx-fg/15" />
+            <span className="absolute left-2 top-[1.15rem] h-px w-3 bg-lx-fg/15" />
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold">Unique <span className="font-normal text-lx-fg/50">(shown in the list)</span></span>
+              <span className="text-base font-semibold tabular-nums">{fmt(t.unique)}</span>
+            </div>
+            <p className="text-[11px] text-lx-fg/45">Each counted once, by its best inventory match</p>
+            <ul className="mt-1">
+              <Leaf label="100% match" value={t.best100} of={t.unique} tone="green" />
+              <Leaf label="90–99% match" value={t.best90} of={t.unique} tone="blue" />
+              <Leaf label="80–89% match" value={t.best80} of={t.unique} tone="amber" />
+              <Leaf label="No match" note="below 80%" value={t.noMatch} of={t.unique} tone="red" last />
+            </ul>
+            <SplitBar
+              of={t.unique}
+              parts={[
+                { value: t.best100, tone: "green" },
+                { value: t.best90, tone: "blue" },
+                { value: t.best80, tone: "amber" },
+                { value: t.noMatch, tone: "red" },
+              ]}
+            />
+          </li>
+          <Leaf label="Re-posts" note="same message posted again, hidden" value={t.reposts} of={t.total} tone="grey" last />
+        </ul>
+      </section>
+
+      {/* Inventory branch */}
+      <section className="rounded-3xl border border-lx-fg/[0.07] bg-lx-card p-5">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-display text-xl font-semibold">Inventory</h2>
+          <span className="font-display text-3xl font-semibold tabular-nums">{fmt(t.inventoryTotal)}</span>
+        </div>
+        <p className="text-xs text-lx-fg/50">Live listings (re-posts hidden)</p>
+
+        <ul className="mt-3">
+          <li className="relative py-1.5 pl-6">
+            <span className="absolute left-2 top-0 h-full w-px bg-lx-fg/15" />
+            <span className="absolute left-2 top-[1.15rem] h-px w-3 bg-lx-fg/15" />
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold">Match a requirement <span className="font-normal text-lx-fg/50">(80%+)</span></span>
+              <span className="text-base font-semibold tabular-nums">{fmt(t.invMatched)}</span>
+            </div>
+            <p className="text-[11px] text-lx-fg/45">Each listing counted once, at its best % against any requirement</p>
+            <ul className="mt-1">
+              <Leaf label="100% match" value={t.inv100} of={t.invMatched} tone="green" />
+              <Leaf label="90–99% match" value={t.inv90} of={t.invMatched} tone="blue" />
+              <Leaf label="80–89% match" value={t.inv80} of={t.invMatched} tone="amber" last />
+            </ul>
+            <SplitBar
+              of={t.invMatched}
+              parts={[
+                { value: t.inv100, tone: "green" },
+                { value: t.inv90, tone: "blue" },
+                { value: t.inv80, tone: "amber" },
+              ]}
+            />
+          </li>
+          <Leaf label="Not matching any requirement" value={notMatching} of={t.inventoryTotal} tone="grey" last />
+        </ul>
+      </section>
     </div>
   );
 }
