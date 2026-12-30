@@ -93,6 +93,9 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<FeedResponse["stats"]>();
   // Totals over ALL requirements in the current range/search, from their own endpoint.
   const [totals, setTotals] = useState<RequirementStats>();
+  // The Refresh button asks the backend to recompute the totals now.
+  const freshNext = useRef(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
@@ -177,9 +180,15 @@ export default function DashboardPage() {
         if (!nextCursor) {
           setTotals(undefined);
           api
-            .get<RequirementStats>("/api/admin/requirements/stats", { params: { from: range.from, to: range.to, q: q || undefined } })
+            .get<RequirementStats>("/api/admin/requirements/stats", {
+              params: { from: range.from, to: range.to, q: q || undefined, fresh: freshNext.current ? "1" : undefined },
+            })
             .then((r) => id === requestId.current && setTotals(r.data))
-            .catch(() => undefined);
+            .catch(() => undefined)
+            .finally(() => {
+              freshNext.current = false;
+              setRefreshing(false);
+            });
         }
         if (!nextCursor) setNewCount(0);
       } catch (err) {
@@ -248,6 +257,13 @@ export default function DashboardPage() {
     const t = setInterval(tick, POLL_MS);
     return () => clearInterval(t);
   }, [newest, rangeIsOpen, q]);
+
+  const refresh = () => {
+    freshNext.current = true;
+    setRefreshing(true);
+    setNewCount(0);
+    fetchPage(null);
+  };
 
   const showNew = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -352,6 +368,18 @@ export default function DashboardPage() {
               </button>
             )}
           </div>
+          <button
+            onClick={refresh}
+            disabled={refreshing}
+            title="Load the latest requirements, matches and totals"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-lx-fg/10 bg-lx-card px-3.5 py-2 text-sm font-medium transition hover:border-[#d4a017]/60 hover:text-lx-gold disabled:opacity-60"
+          >
+            <svg viewBox="0 0 24 24" className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12a9 9 0 1 1-3-6.7" />
+              <path d="M21 3v6h-6" />
+            </svg>
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </button>
         </div>
       </div>
 

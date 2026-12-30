@@ -292,9 +292,15 @@ export default function InventoryCard({ inv, wanted = [] }: { inv: MatchedInvent
         </div>
       </div>
 
+      {/* Always visible: why this listing scored what it did. */}
+      {inv.matchDetails?.length > 0 && (
+        <div className="border-t border-lx-fg/5 px-5 pb-5 pt-4">
+          <MatchBreakdown details={inv.matchDetails} />
+        </div>
+      )}
+
       {open && (
         <div className="fade-up space-y-6 border-t border-lx-fg/5 p-5">
-          <MatchBreakdown details={inv.matchDetails} />
           <ListingDetails listing={inv} />
           <RawMessage text={inv.rawMessage} />
         </div>

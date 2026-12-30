@@ -32,6 +32,9 @@ export default function RequirementDetailPage() {
   const error = result?.id === id ? result.error ?? "" : "";
   const [tab, setTab] = useState<BucketKey>("exact");
   const [showReqDetails, setShowReqDetails] = useState(false);
+  // Refresh button: bump to load the requirement and its matches again.
+  const [reloadKey, setReloadKey] = useState(0);
+  const [reloading, setReloading] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -41,9 +44,9 @@ export default function RequirementDetailPage() {
       .then((res) => {
         if (!alive) return;
         setResult({ id, data: res.data });
-        // Open the best non-empty bucket.
+        // Open the best non-empty bucket (keep the open tab on a refresh if it still has matches).
         const first = BUCKETS.find((b) => (res.data.recommendations[b.key] ?? []).length > 0);
-        setTab(first?.key || "exact");
+        setTab((t) => (reloadKey > 0 && (res.data.recommendations[t] ?? []).length > 0 ? t : first?.key || "exact"));
       })
       .catch((err) => {
         if (!alive) return;
@@ -53,11 +56,13 @@ export default function RequirementDetailPage() {
           return;
         }
         setResult({ id, error: apiErrorMessage(err, "Could not load this requirement") });
-      });
+      })
+      .finally(() => alive && setReloading(false));
     return () => {
       alive = false;
     };
-  }, [id]);
+    // reloadKey: the Refresh button
+  }, [id, reloadKey]);
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-6">
@@ -70,6 +75,21 @@ export default function RequirementDetailPage() {
         </svg>
         All requirements
       </Link>
+      <button
+        onClick={() => {
+          setReloading(true);
+          setReloadKey((k) => k + 1);
+        }}
+        disabled={reloading}
+        title="Load this requirement and its matches again"
+        className="float-right inline-flex items-center gap-2 rounded-xl border border-lx-fg/10 bg-lx-card px-3 py-1.5 text-sm font-medium transition hover:border-[#d4a017]/60 hover:text-lx-gold disabled:opacity-60"
+      >
+        <svg viewBox="0 0 24 24" className={`h-4 w-4 ${reloading ? "animate-spin" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 12a9 9 0 1 1-3-6.7" />
+          <path d="M21 3v6h-6" />
+        </svg>
+        {reloading ? "Refreshing…" : "Refresh"}
+      </button>
 
       {error ? (
         <div className="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 px-5 py-4 text-sm text-red-500">
