@@ -164,7 +164,9 @@ function MatchBreakdown({ details }: { details: MatchDetail[] }) {
   );
 }
 
-export default function InventoryCard({ inv }: { inv: MatchedInventory }) {
+export default function InventoryCard({ inv, wanted = [] }: { inv: MatchedInventory; wanted?: string[] }) {
+  // Which of the requirement's localities this property is in.
+  const inWanted = wanted.length > 1 ? wanted.find((w) => w.toLowerCase() === (inv.address?.locality ?? "").toLowerCase()) : null;
   const [open, setOpen] = useState(false);
   const { poster } = inv;
   const tx = inv.transactionType ? TRANSACTION_LABEL[inv.transactionType] : null;
@@ -209,6 +211,11 @@ export default function InventoryCard({ inv }: { inv: MatchedInventory }) {
                 .filter(Boolean)
                 .join(" · ") || "Location not specified"}
             </p>
+            {inWanted && (
+              <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#f5c84c]/12 px-2.5 py-0.5 text-xs font-medium text-lx-gold ring-1 ring-[#d4a017]/35">
+                In {inWanted}
+              </p>
+            )}
             {misses.length > 0 && (
               <p className="mt-2 text-xs text-lx-fg/58">
                 Differs on{" "}

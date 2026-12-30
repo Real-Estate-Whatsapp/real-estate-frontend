@@ -25,6 +25,7 @@ const TYPE_OPTIONS = [
   "apartment",
   "builder-floor",
   "independent-house",
+  "villa",
   "plot",
   "shop",
   "retail",

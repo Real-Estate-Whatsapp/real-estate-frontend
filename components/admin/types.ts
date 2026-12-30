@@ -16,10 +16,14 @@ export interface Listing {
   project?: { name?: string; developer?: string; unitTag?: string };
   address?: {
     city?: string;
+    state?: string;
     locality?: string;
+    /** several localities (a requirement for "DLF 1-4") */
+    localities?: string[];
     society?: string;
     tower?: string;
     block?: string;
+    pocket?: string;
     unitNumber?: string;
     floor?: number;
     floorType?: string;

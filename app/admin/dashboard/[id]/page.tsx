@@ -17,7 +17,7 @@ import {
 import ContactActions from "@/components/admin/ContactActions";
 import InventoryCard, { ListingDetails, RawMessage } from "@/components/admin/InventoryCard";
 import { BUCKETS } from "@/components/admin/MatchBadges";
-import { listingPlace, listingTitle } from "@/components/admin/RequirementRow";
+import { allLocalities, listingPlace, listingTitle, LocalityChips } from "@/components/admin/RequirementRow";
 import { InventoryCardSkeleton, ShimmerBlock } from "@/components/admin/Shimmer";
 import type { BucketKey, RequirementDetail } from "@/components/admin/types";
 
@@ -143,7 +143,7 @@ export default function RequirementDetailPage() {
                 </p>
               </div>
             ) : (
-              data.recommendations[tab].map((inv) => <InventoryCard key={inv._id} inv={inv} />)
+              data.recommendations[tab].map((inv) => <InventoryCard key={inv._id} inv={inv} wanted={allLocalities(data.requirement)} />)
             )}
           </div>
         </>
@@ -202,7 +202,8 @@ function RequirementHeader({
           <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
             {listingTitle(r)}
           </h1>
-          <p className="mt-1.5 text-white/60">{listingPlace(r) || "Location not specified"}</p>
+          <p className="mt-1.5 text-white/60">{listingPlace(r) || (allLocalities(r).length > 1 ? "Any of these localities:" : "Location not specified")}</p>
+          <LocalityChips list={allLocalities(r)} dark />
 
           <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
             {facts.map((f) => (

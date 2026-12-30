@@ -23,12 +23,49 @@ export const listingTitle = (l: {
 
 /** "Sector 65, Gurugram" */
 export const listingPlace = (l: {
-  address?: { society?: string; locality?: string; city?: string };
+  address?: { society?: string; locality?: string; localities?: string[]; city?: string };
+  project?: { name?: string };
   requirement?: { project?: string };
-}) =>
-  [l.requirement?.project || l.address?.society, l.address?.locality, l.address?.city]
+}) => {
+  const many = (l.address?.localities?.length ?? 0) > 1;
+  return [
+    l.address?.society || l.project?.name || l.requirement?.project,
+    // Several localities are shown as chips instead.
+    many ? null : l.address?.locality,
+    l.address?.city,
+  ]
     .filter(Boolean)
     .join(", ");
+};
+
+/** The localities a listing names: several when it has a list, else its one. */
+export const allLocalities = (l: { address?: { locality?: string; localities?: string[] } }) =>
+  l.address?.localities?.length ? l.address.localities : l.address?.locality ? [l.address.locality] : [];
+
+/** Gold chips for a listing's localities; shows `max` and "+N more". */
+export function LocalityChips({ list, max = 99, dark = false }: { list: string[]; max?: number; dark?: boolean }) {
+  if (list.length < 2) return null;
+  const shown = list.slice(0, max);
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      {shown.map((l) => (
+        <span
+          key={l}
+          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${
+            dark ? "bg-white/10 text-white/85 ring-white/15" : "bg-[#f5c84c]/10 text-lx-gold ring-[#d4a017]/35"
+          }`}
+        >
+          {l}
+        </span>
+      ))}
+      {list.length > shown.length && (
+        <span className={`rounded-full px-2.5 py-0.5 text-xs ${dark ? "text-white/60" : "text-lx-fg/55"}`}>
+          +{list.length - shown.length} more
+        </span>
+      )}
+    </div>
+  );
+}
 
 export default function RequirementRow({ item }: { item: FeedItem }) {
   const { poster } = item;
@@ -84,6 +121,7 @@ export default function RequirementRow({ item }: { item: FeedItem }) {
           <h3 className="mt-2.5 font-display text-[22px] font-semibold leading-snug tracking-tight">
             {listingTitle(item)}
           </h3>
+          <LocalityChips list={allLocalities(item)} max={3} />
           {place && (
             <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-lx-fg/55">
               <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-lx-gold" fill="currentColor">

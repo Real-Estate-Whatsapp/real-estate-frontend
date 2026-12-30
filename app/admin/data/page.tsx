@@ -79,7 +79,7 @@ interface Change {
   rolledBack: boolean;
 }
 
-type Tab = "queries" | "glossary" | "runs";
+type Tab = "quality" | "queries" | "glossary" | "runs";
 
 const onAuthError = (err: unknown) => {
   if (isAuthError(err)) {
@@ -95,7 +95,7 @@ const onAuthError = (err: unknown) => {
 /* ------------------------------------------------------------------ */
 
 export default function DataAiPage() {
-  const [tab, setTab] = useState<Tab>("queries");
+  const [tab, setTab] = useState<Tab>("quality");
   const [status, setStatus] = useState<Status | null>(null);
 
   const loadStatus = useCallback(async () => {
@@ -126,6 +126,7 @@ export default function DataAiPage() {
   }, [status?.activeRunId, loadStatus]);
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
+    { key: "quality", label: "Data quality" },
     { key: "queries", label: "Queries", count: status?.openQueries },
     { key: "glossary", label: "Glossary" },
     { key: "runs", label: "AI runs" },
@@ -142,20 +143,10 @@ export default function DataAiPage() {
         <ProgressSummary status={status} />
       </div>
       <p className="mt-2 max-w-2xl text-sm text-lx-fg/60">
-        Claude re-reads every WhatsApp message to fill in missing details and fix wrong ones. Where it isn&apos;t
-        sure, it asks you here — your answer is remembered and applied to every listing that needs it.
+        The clean-up reads every WhatsApp message to fill in missing details and fix wrong ones — no AI or key needed.
+        Where it isn&apos;t sure, it asks you here; your answer is remembered and applied to every listing that needs it.
       </p>
 
-      {status && !status.configured && (
-        <div className="mt-6 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-5 py-4 text-sm">
-          <p className="font-semibold text-amber-600">Claude isn&apos;t connected on this server yet.</p>
-          <p className="mt-1 text-lx-fg/70">
-            Add <code className="rounded bg-lx-fg/10 px-1.5 py-0.5 font-mono text-xs">ANTHROPIC_API_KEY</code> to the
-            backend <code className="rounded bg-lx-fg/10 px-1.5 py-0.5 font-mono text-xs">.env</code> and restart it.
-            You can already answer the queries below — the answers are used as soon as it&apos;s connected.
-          </p>
-        </div>
-      )}
 
       <div className="mt-8 flex gap-1 border-b border-lx-fg/10">
         {tabs.map((t) => (
@@ -177,6 +168,7 @@ export default function DataAiPage() {
       </div>
 
       <div className="mt-6">
+        {tab === "quality" && <QualityTab />}
         {tab === "queries" && <QueriesTab onChange={loadStatus} />}
         {tab === "glossary" && <GlossaryTab />}
         {tab === "runs" && <RunsTab status={status} reload={loadStatus} />}
@@ -573,7 +565,7 @@ function RunsTab({ status, reload }: { status: Status | null; reload: () => void
   const [limit, setLimit] = useState(20);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [confirm, setConfirm] = useState<"apply" | { rollback: string } | null>(null);
+  const [confirm, setConfirm] = useState<"apply" | "rules" | { rollback: string } | null>(null);
   const [openRun, setOpenRun] = useState<string | null>(null);
 
   const start = async (mode: "dry-run" | "apply") => {
@@ -608,6 +600,22 @@ function RunsTab({ status, reload }: { status: Status | null; reload: () => void
     }
   };
 
+  const [rulesBusy, setRulesBusy] = useState<"dry-run" | "apply" | null>(null);
+  const [rulesResult, setRulesResult] = useState<Run | null>(null);
+  const runRules = async (mode: "dry-run" | "apply") => {
+    setError("");
+    setRulesBusy(mode);
+    try {
+      const res = await api.post<Run>("/api/admin/enrichment/rules", { mode }, { timeout: 10 * 60 * 1000 });
+      setRulesResult(res.data);
+      reload();
+    } catch (err) {
+      if (!onAuthError(err)) setError(apiErrorMessage(err, "Could not run the clean-up"));
+    } finally {
+      setRulesBusy(null);
+    }
+  };
+
   if (!status) return <ShimmerBlock className="h-64 w-full rounded-3xl" />;
   const r = status.records;
   const canRun = status.configured && !status.activeRunId && !busy;
@@ -628,7 +636,43 @@ function RunsTab({ status, reload }: { status: Status | null; reload: () => void
         ))}
       </div>
 
+      <div className="rounded-3xl border border-[#d4a017]/40 bg-[linear-gradient(160deg,var(--lx-card-a)_0%,var(--lx-card-b)_100%)] p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-xl font-semibold">Clean up (no AI)</p>
+            <p className="mt-0.5 text-xs text-lx-fg/60">
+              Rules read every record and its message: localities and society names in Proptally&apos;s format, city and
+              state, BHK, area, price, block, facing, duplicates… Only records not yet checked by the current rules are
+              changed. Also runs automatically 4× a day.
+            </p>
+          </div>
+          <button
+            onClick={() => runRules("dry-run")}
+            disabled={!!rulesBusy || !!status.activeRunId}
+            className="rounded-xl px-4 py-2.5 text-sm font-medium ring-1 ring-lx-fg/20 transition hover:ring-[#d4a017] disabled:opacity-40"
+          >
+            {rulesBusy === "dry-run" ? "Checking…" : "Preview"}
+          </button>
+          <button
+            onClick={() => setConfirm("rules")}
+            disabled={!!rulesBusy || !!status.activeRunId}
+            className="rounded-xl bg-gradient-to-r from-[#f5c84c] to-[#d4a017] px-5 py-2.5 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-40"
+          >
+            {rulesBusy === "apply" ? "Saving…" : "Run & save"}
+          </button>
+        </div>
+        {rulesResult && (
+          <p className="mt-3 text-sm text-emerald-600">
+            ✓ {rulesResult.mode === "dry-run" ? "Preview" : "Saved"}: {rulesResult.recordsUpdated} records ·{" "}
+            {rulesResult.fieldsFilled} filled · {rulesResult.fieldsCorrected} corrected · {rulesResult.queriesRaised} new questions
+          </p>
+        )}
+      </div>
+
       <div className="rounded-3xl border border-lx-fg/[0.08] bg-lx-card p-5">
+        <p className="mb-3 text-sm font-semibold">
+          AI clean-up {status.configured ? "" : <span className="font-normal text-lx-fg/55">— needs a Claude key on the server (optional)</span>}
+        </p>
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm">
             <span className="mb-1 block text-xs text-lx-fg/55">Messages in this run</span>
@@ -678,7 +722,7 @@ function RunsTab({ status, reload }: { status: Status | null; reload: () => void
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">
-                  {run.mode === "dry-run" ? "Preview" : "Saved run"}{" "}
+                  {run.mode === "dry-run" ? "Preview" : "Saved run"}{(run as Run & { model?: string }).model === "rules" ? " · rules" : ""}{" "}
                   <span className="font-normal text-lx-fg/55">· {run.trigger} · {formatDateTime(run.createdAt)}</span>
                 </p>
                 <p className="mt-0.5 text-xs text-lx-fg/60">
@@ -708,6 +752,17 @@ function RunsTab({ status, reload }: { status: Status | null; reload: () => void
         ))}
       </div>
 
+      <ConfirmDialog
+        open={confirm === "rules"}
+        title="Run the clean-up and save?"
+        message="Records the current rules haven't checked are cleaned and saved. Every change keeps its old value, so this run can be undone."
+        confirmLabel="Run & save"
+        onConfirm={() => {
+          setConfirm(null);
+          runRules("apply");
+        }}
+        onCancel={() => setConfirm(null)}
+      />
       <ConfirmDialog
         open={confirm === "apply"}
         title="Save AI changes?"
@@ -806,6 +861,130 @@ function ChangesList({ runId }: { runId: string }) {
           <button disabled={page >= data.pages} onClick={() => setPage(page + 1)} className="disabled:opacity-30">Next →</button>
         </div>
       )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Data quality                                                       */
+/* ------------------------------------------------------------------ */
+
+interface QualityKey { field: string; label: string; filled: number; pct: number }
+interface Quality {
+  requirement: { total: number; keys: QualityKey[] };
+  inventory: { total: number; keys: QualityKey[] };
+  changesByField: Record<string, { filled: number; corrected: number }>;
+  duplicates: number;
+  allRecords: number;
+  cities: { city: string; state: string | null; records: number }[];
+}
+
+function QualityTab() {
+  const [q, setQ] = useState<Quality | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .get<Quality>("/api/admin/enrichment/quality")
+      .then((res) => alive && setQ(res.data))
+      .catch((err) => alive && !onAuthError(err) && setError(apiErrorMessage(err, "Could not load data quality")));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (error) return <p className="text-sm text-red-500">{error}</p>;
+  if (!q) return <div className="grid gap-4 md:grid-cols-2">{[0, 1, 2, 3].map((i) => <ShimmerBlock key={i} className="h-64 rounded-3xl" />)}</div>;
+
+  const changes = Object.entries(q.changesByField)
+    .filter(([f]) => !f.startsWith("enrichment.") && f !== "*")
+    .sort((a, b) => b[1].filled + b[1].corrected - (a[1].filled + a[1].corrected))
+    .slice(0, 14);
+  const totalFixes = Object.entries(q.changesByField).filter(([f]) => f !== "*").reduce((s, [, v]) => s + v.filled + v.corrected, 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-3 sm:grid-cols-4">
+        {[
+          { k: "Live requirements", v: q.requirement.total },
+          { k: "Live inventory", v: q.inventory.total },
+          { k: "Re-posts hidden", v: q.duplicates },
+          { k: "Fields filled & fixed", v: totalFixes },
+        ].map((s) => (
+          <div key={s.k} className="rounded-2xl border border-lx-fg/[0.08] bg-lx-card px-4 py-3">
+            <p className="text-xs text-lx-fg/55">{s.k}</p>
+            <p className="mt-0.5 font-display text-2xl font-semibold">{s.v.toLocaleString("en-IN")}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {(["requirement", "inventory"] as const).map((lt) => (
+          <div key={lt} className="rounded-3xl border border-lx-fg/[0.08] bg-lx-card p-5">
+            <h3 className="font-display text-xl font-semibold capitalize">{lt === "requirement" ? "Requirements" : "Inventory"}</h3>
+            <p className="text-xs text-lx-fg/55">How many records have each key filled</p>
+            <div className="mt-4 space-y-2.5">
+              {q[lt].keys.map((k) => (
+                <div key={k.field}>
+                  <div className="flex justify-between text-xs">
+                    <span className="text-lx-fg/75">{k.label}</span>
+                    <span className="tabular-nums text-lx-fg/60">
+                      {k.filled.toLocaleString("en-IN")} · <span className="font-semibold text-lx-fg">{k.pct}%</span>
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-lx-fg/10">
+                    <div
+                      className={`h-full rounded-full ${k.pct >= 70 ? "bg-emerald-500" : k.pct >= 40 ? "bg-[#d4a017]" : "bg-red-400"}`}
+                      style={{ width: `${k.pct}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-3xl border border-lx-fg/[0.08] bg-lx-card p-5">
+          <h3 className="font-display text-xl font-semibold">What the clean-up added</h3>
+          <p className="text-xs text-lx-fg/55">Saved changes per key (undone runs not counted)</p>
+          <table className="mt-3 w-full text-sm">
+            <thead className="text-left text-[10px] uppercase tracking-wider text-lx-fg/50">
+              <tr><th className="py-1">Key</th><th className="py-1 text-right">Filled</th><th className="py-1 text-right">Fixed</th></tr>
+            </thead>
+            <tbody>
+              {changes.map(([f, v]) => (
+                <tr key={f} className="border-t border-lx-fg/[0.06]">
+                  <td className="py-1.5 font-mono text-xs">{f}</td>
+                  <td className="py-1.5 text-right tabular-nums text-emerald-600">{v.filled.toLocaleString("en-IN")}</td>
+                  <td className="py-1.5 text-right tabular-nums text-lx-gold">{v.corrected.toLocaleString("en-IN")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="rounded-3xl border border-lx-fg/[0.08] bg-lx-card p-5">
+          <h3 className="font-display text-xl font-semibold">Cities &amp; states</h3>
+          <p className="text-xs text-lx-fg/55">Every city in the live listings</p>
+          <table className="mt-3 w-full text-sm">
+            <thead className="text-left text-[10px] uppercase tracking-wider text-lx-fg/50">
+              <tr><th className="py-1">City</th><th className="py-1">State</th><th className="py-1 text-right">Records</th></tr>
+            </thead>
+            <tbody>
+              {q.cities.map((c) => (
+                <tr key={`${c.city}-${c.state}`} className="border-t border-lx-fg/[0.06]">
+                  <td className="py-1.5 font-medium">{c.city}</td>
+                  <td className="py-1.5 text-lx-fg/65">{c.state ?? "—"}</td>
+                  <td className="py-1.5 text-right tabular-nums">{c.records.toLocaleString("en-IN")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }
