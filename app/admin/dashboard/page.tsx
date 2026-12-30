@@ -63,7 +63,14 @@ const todayInput = () => {
 
 interface RequirementStats {
   total: number;
+  unique: number;
+  reposts: number;
   today: number;
+  inventoryTotal: number;
+  inv100: number;
+  inv90: number;
+  inv80: number;
+  invMatched: number;
   best100: number;
   best90: number;
   best80: number;
@@ -271,15 +278,17 @@ export default function DashboardPage() {
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">
           <StatTile label="Today" value={totals?.today ?? stats?.today} loading={!stats && !totals} />
           <StatTile
-            label={preset === "all" ? "Total" : "In range"}
-            value={totals?.total ?? stats?.total}
-            loading={!stats && !totals}
+            label={preset === "all" ? "Requirements" : "In range"}
+            value={totals?.total}
+            loading={!totals}
+            hint={totals ? `${totals.unique.toLocaleString("en-IN")} unique · ${totals.reposts} re-posts` : undefined}
           />
           {/* Each requirement counted once, by its best match (all data, from the backend). */}
-          <StatTile label="100% match" value={totals?.best100} loading={!totals} tone="green" hint="requirements" />
-          <StatTile label="90%+ match" value={totals?.best90} loading={!totals} tone="blue" hint="best 90–99%" />
-          <StatTile label="80%+ match" value={totals?.best80} loading={!totals} tone="amber" hint="best 80–89%" />
-          <StatTile label="No match" value={totals?.noMatch} loading={!totals} hint="below 80%" />
+          {/* Inventory listings that match some requirement — each listing counted once, at its best %. */}
+          <StatTile label="100% match" value={totals?.inv100} loading={!totals} tone="green" hint="inventory" />
+          <StatTile label="90%+ match" value={totals?.inv90} loading={!totals} tone="blue" hint="inventory · 90–99%" />
+          <StatTile label="80%+ match" value={totals?.inv80} loading={!totals} tone="amber" hint="inventory · 80–89%" />
+          <StatTile label="Inventory" value={totals?.inventoryTotal} loading={!totals} hint={totals ? `${totals.invMatched.toLocaleString("en-IN")} match 80%+` : undefined} />
         </div>
       </div>
 
