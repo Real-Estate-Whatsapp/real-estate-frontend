@@ -275,7 +275,7 @@ export default function DashboardPage() {
           <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight">Requirements</h1>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-7 sm:gap-3">
           <StatTile label="Today" value={totals?.today ?? stats?.today} loading={!stats && !totals} />
           <StatTile
             label={preset === "all" ? "Requirements" : "In range"}
@@ -289,6 +289,7 @@ export default function DashboardPage() {
           <StatTile label="90%+ match" value={totals?.inv90} loading={!totals} tone="blue" hint="inventory · 90–99%" />
           <StatTile label="80%+ match" value={totals?.inv80} loading={!totals} tone="amber" hint="inventory · 80–89%" />
           <StatTile label="Inventory" value={totals?.inventoryTotal} loading={!totals} hint={totals ? `${totals.invMatched.toLocaleString("en-IN")} match 80%+` : undefined} />
+          <StatTile label="No match" value={totals?.noMatch} loading={!totals} tone="red" hint="requirements · below 80%" />
         </div>
       </div>
 
@@ -455,10 +456,10 @@ function StatTile({
   loading?: boolean;
   hint?: string;
   accent?: boolean;
-  tone?: "green" | "blue" | "amber";
+  tone?: "green" | "blue" | "amber" | "red";
 }) {
-  const toneText = tone === "green" ? "text-emerald-600" : tone === "blue" ? "text-sky-600" : tone === "amber" ? "text-amber-600" : accent ? "text-emerald-600" : "";
-  const dot = tone === "green" ? "bg-emerald-500" : tone === "blue" ? "bg-sky-500" : tone === "amber" ? "bg-amber-500" : "";
+  const toneText = tone === "green" ? "text-emerald-600" : tone === "blue" ? "text-sky-600" : tone === "amber" ? "text-amber-600" : tone === "red" ? "text-rose-600" : accent ? "text-emerald-600" : "";
+  const dot = tone === "green" ? "bg-emerald-500" : tone === "blue" ? "bg-sky-500" : tone === "amber" ? "bg-amber-500" : tone === "red" ? "bg-rose-500" : "";
   return (
     <div className="min-w-[6.5rem] rounded-2xl border border-lx-fg/5 bg-lx-card px-4 py-3">
       <p className="flex items-center gap-1.5 truncate text-xs font-medium text-lx-fg/58">
