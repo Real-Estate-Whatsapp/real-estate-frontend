@@ -249,13 +249,17 @@ export default function DashboardPage() {
           <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight">Requirements</h1>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
           <StatTile label="Today" value={stats?.today} loading={!stats} />
           <StatTile
             label={preset === "all" ? "Total" : "In range"}
             value={stats?.total}
             loading={!stats}
           />
+          {/* Each requirement counted once, by its best match (all data, from the backend). */}
+          <StatTile label="100% match" value={stats?.best100} loading={!stats} tone="green" hint="best match" />
+          <StatTile label="90%+ match" value={stats?.best90} loading={!stats} tone="blue" hint="best 90–99%" />
+          <StatTile label="80%+ match" value={stats?.best80} loading={!stats} tone="amber" hint="best 80–89%" />
         </div>
       </div>
 
@@ -415,23 +419,28 @@ function StatTile({
   loading,
   hint,
   accent,
+  tone,
 }: {
   label: string;
   value?: number;
   loading?: boolean;
   hint?: string;
   accent?: boolean;
+  tone?: "green" | "blue" | "amber";
 }) {
+  const toneText = tone === "green" ? "text-emerald-600" : tone === "blue" ? "text-sky-600" : tone === "amber" ? "text-amber-600" : accent ? "text-emerald-600" : "";
+  const dot = tone === "green" ? "bg-emerald-500" : tone === "blue" ? "bg-sky-500" : tone === "amber" ? "bg-amber-500" : "";
   return (
     <div className="min-w-[6.5rem] rounded-2xl border border-lx-fg/5 bg-lx-card px-4 py-3">
-      <p className="truncate text-xs font-medium text-lx-fg/58">{label}</p>
+      <p className="flex items-center gap-1.5 truncate text-xs font-medium text-lx-fg/58">
+        {dot && <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />}
+        {label}
+      </p>
       {loading ? (
         <ShimmerBlock className="mt-1.5 h-7 w-12" />
       ) : (
         <p
-          className={`mt-0.5 text-2xl font-semibold tabular-nums tracking-tight ${
-            accent ? "text-emerald-600" : ""
-          }`}
+          className={`mt-0.5 text-2xl font-semibold tabular-nums tracking-tight ${toneText}`}
         >
           {(value ?? 0).toLocaleString("en-IN")}
         </p>
