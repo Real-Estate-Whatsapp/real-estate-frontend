@@ -52,7 +52,7 @@ export interface Listing {
 }
 
 export interface FeedItem extends Listing {
-  matchCounts: { exact: number; ninety: number; eighty: number };
+  matchCounts: { exact: number; ninety: number; eighty: number; close?: number };
   bestMatch: number;
 }
 
@@ -76,7 +76,7 @@ export interface MatchedInventory extends Listing {
   matchDetails: MatchDetail[];
 }
 
-export type BucketKey = "exact" | "ninety" | "eighty";
+export type BucketKey = "exact" | "ninety" | "eighty" | "close";
 
 export interface RequirementDetail {
   requirement: Listing;

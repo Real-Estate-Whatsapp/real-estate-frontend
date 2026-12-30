@@ -42,7 +42,7 @@ export default function RequirementDetailPage() {
         if (!alive) return;
         setResult({ id, data: res.data });
         // Open the best non-empty bucket.
-        const first = BUCKETS.find((b) => res.data.recommendations[b.key].length > 0);
+        const first = BUCKETS.find((b) => (res.data.recommendations[b.key] ?? []).length > 0);
         setTab(first?.key || "exact");
       })
       .catch((err) => {
@@ -97,9 +97,9 @@ export default function RequirementDetailPage() {
           </div>
 
           <div className="sticky top-16 z-20 -mx-4 mt-4 bg-lx-bg/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {BUCKETS.map((b) => {
-                const n = data.recommendations[b.key].length;
+                const n = (data.recommendations[b.key] ?? []).length;
                 const active = tab === b.key;
                 return (
                   <button
@@ -137,9 +137,9 @@ export default function RequirementDetailPage() {
                   No inventory at {BUCKETS.find((b) => b.key === tab)?.label.toLowerCase()}
                 </p>
                 <p className="mt-1 text-sm text-lx-fg/58">
-                  {BUCKETS.some((b) => data.recommendations[b.key].length > 0)
+                  {BUCKETS.some((b) => (data.recommendations[b.key] ?? []).length > 0)
                     ? "Check the other tabs."
-                    : "Nothing scored 80% or above for this requirement yet."}
+                    : "Nothing scored 60% or above for this requirement yet."}
                 </p>
               </div>
             ) : (

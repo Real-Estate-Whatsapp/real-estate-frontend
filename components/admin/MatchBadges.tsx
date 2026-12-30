@@ -36,13 +36,22 @@ export const BUCKETS: {
     bg: "bg-amber-500/10",
     ring: "ring-amber-500/30",
   },
+  {
+    key: "close",
+    label: "60%+ Match",
+    short: "60%",
+    dot: "bg-violet-500",
+    text: "text-violet-600",
+    bg: "bg-violet-500/10",
+    ring: "ring-violet-500/30",
+  },
 ];
 
-/** Three compact tiles: count of 100% / 90% / 80% recommendations. */
+/** Compact tiles: count of 100% / 90% / 80% / 60% recommendations. */
 export function MatchCountTiles({
   counts,
 }: {
-  counts: Record<BucketKey, number>;
+  counts: Partial<Record<BucketKey, number>>;
 }) {
   return (
     <div className="flex gap-1.5">

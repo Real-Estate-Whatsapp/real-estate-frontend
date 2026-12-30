@@ -70,6 +70,8 @@ interface RequirementStats {
   inv100: number;
   inv90: number;
   inv80: number;
+  inv60: number;
+  best60: number;
   invMatched: number;
   best100: number;
   best90: number;
@@ -464,6 +466,7 @@ const TONES = {
   green: { dot: "bg-emerald-500", text: "text-emerald-600", bar: "bg-emerald-500" },
   blue: { dot: "bg-sky-500", text: "text-sky-600", bar: "bg-sky-500" },
   amber: { dot: "bg-amber-500", text: "text-amber-600", bar: "bg-amber-500" },
+  violet: { dot: "bg-violet-500", text: "text-violet-600", bar: "bg-violet-500" },
   red: { dot: "bg-rose-500", text: "text-rose-600", bar: "bg-rose-400" },
   grey: { dot: "bg-lx-fg/30", text: "text-lx-fg/60", bar: "bg-lx-fg/15" },
 } as const;
@@ -533,7 +536,8 @@ function StatsTree({ t }: { t?: RequirementStats }) {
               <Leaf label="100% match" value={t.best100} of={t.unique} tone="green" />
               <Leaf label="90–99% match" value={t.best90} of={t.unique} tone="blue" />
               <Leaf label="80–89% match" value={t.best80} of={t.unique} tone="amber" />
-              <Leaf label="No match" note="below 80%" value={t.noMatch} of={t.unique} tone="red" last />
+              <Leaf label="60–79% close match" value={t.best60} of={t.unique} tone="violet" />
+              <Leaf label="No match" note="below 60%" value={t.noMatch} of={t.unique} tone="red" last />
             </ul>
             <SplitBar
               of={t.unique}
@@ -541,6 +545,7 @@ function StatsTree({ t }: { t?: RequirementStats }) {
                 { value: t.best100, tone: "green" },
                 { value: t.best90, tone: "blue" },
                 { value: t.best80, tone: "amber" },
+                { value: t.best60, tone: "violet" },
                 { value: t.noMatch, tone: "red" },
               ]}
             />
@@ -562,14 +567,15 @@ function StatsTree({ t }: { t?: RequirementStats }) {
             <span className="absolute left-2 top-0 h-full w-px bg-lx-fg/15" />
             <span className="absolute left-2 top-[1.15rem] h-px w-3 bg-lx-fg/15" />
             <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold">Match a requirement <span className="font-normal text-lx-fg/50">(80%+)</span></span>
+              <span className="text-sm font-semibold">Match a requirement <span className="font-normal text-lx-fg/50">(60%+)</span></span>
               <span className="text-base font-semibold tabular-nums">{fmt(t.invMatched)}</span>
             </div>
             <p className="text-[11px] text-lx-fg/45">Each listing counted once, at its best % against any requirement</p>
             <ul className="mt-1">
               <Leaf label="100% match" value={t.inv100} of={t.invMatched} tone="green" />
               <Leaf label="90–99% match" value={t.inv90} of={t.invMatched} tone="blue" />
-              <Leaf label="80–89% match" value={t.inv80} of={t.invMatched} tone="amber" last />
+              <Leaf label="80–89% match" value={t.inv80} of={t.invMatched} tone="amber" />
+              <Leaf label="60–79% close match" value={t.inv60} of={t.invMatched} tone="violet" last />
             </ul>
             <SplitBar
               of={t.invMatched}
@@ -577,6 +583,7 @@ function StatsTree({ t }: { t?: RequirementStats }) {
                 { value: t.inv100, tone: "green" },
                 { value: t.inv90, tone: "blue" },
                 { value: t.inv80, tone: "amber" },
+                { value: t.inv60, tone: "violet" },
               ]}
             />
           </li>
