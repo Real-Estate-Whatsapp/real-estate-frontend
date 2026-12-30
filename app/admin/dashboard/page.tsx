@@ -61,6 +61,15 @@ const todayInput = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
+interface RequirementStats {
+  total: number;
+  today: number;
+  best100: number;
+  best90: number;
+  best80: number;
+  noMatch: number;
+}
+
 export default function DashboardPage() {
   const [preset, setPreset] = useState<Preset>("all");
   const [customFrom, setCustomFrom] = useState("");
@@ -73,6 +82,8 @@ export default function DashboardPage() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [stats, setStats] = useState<FeedResponse["stats"]>();
+  // Totals over ALL requirements in the current range/search, from their own endpoint.
+  const [totals, setTotals] = useState<RequirementStats>();
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
@@ -154,6 +165,13 @@ export default function DashboardPage() {
         setCursor(data.nextCursor);
         setHasMore(data.hasMore);
         if (data.stats) setStats(data.stats);
+        if (!nextCursor) {
+          setTotals(undefined);
+          api
+            .get<RequirementStats>("/api/admin/requirements/stats", { params: { from: range.from, to: range.to, q: q || undefined } })
+            .then((r) => id === requestId.current && setTotals(r.data))
+            .catch(() => undefined);
+        }
         if (!nextCursor) setNewCount(0);
       } catch (err) {
         if (id !== requestId.current) return;
@@ -202,7 +220,8 @@ export default function DashboardPage() {
   }, [cursor, hasMore, initialLoading, loadingMore, fetchPage]);
 
   // Poll for requirements newer than the top one; show a "new" pill.
-  const newest = items[0]?.createdAt;
+  // The feed is ordered by when the message was posted; "new" uses the same clock.
+  const newest = items[0]?.poster?.postedAt || items[0]?.createdAt;
   const rangeIsOpen = !range.to;
   useEffect(() => {
     if (!newest || !rangeIsOpen) return;
@@ -249,17 +268,18 @@ export default function DashboardPage() {
           <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight">Requirements</h1>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-3">
-          <StatTile label="Today" value={stats?.today} loading={!stats} />
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">
+          <StatTile label="Today" value={totals?.today ?? stats?.today} loading={!stats && !totals} />
           <StatTile
             label={preset === "all" ? "Total" : "In range"}
-            value={stats?.total}
-            loading={!stats}
+            value={totals?.total ?? stats?.total}
+            loading={!stats && !totals}
           />
           {/* Each requirement counted once, by its best match (all data, from the backend). */}
-          <StatTile label="100% match" value={stats?.best100} loading={!stats} tone="green" hint="best match" />
-          <StatTile label="90%+ match" value={stats?.best90} loading={!stats} tone="blue" hint="best 90–99%" />
-          <StatTile label="80%+ match" value={stats?.best80} loading={!stats} tone="amber" hint="best 80–89%" />
+          <StatTile label="100% match" value={totals?.best100} loading={!totals} tone="green" hint="requirements" />
+          <StatTile label="90%+ match" value={totals?.best90} loading={!totals} tone="blue" hint="best 90–99%" />
+          <StatTile label="80%+ match" value={totals?.best80} loading={!totals} tone="amber" hint="best 80–89%" />
+          <StatTile label="No match" value={totals?.noMatch} loading={!totals} hint="below 80%" />
         </div>
       </div>
 
