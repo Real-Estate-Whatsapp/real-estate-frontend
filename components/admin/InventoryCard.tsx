@@ -226,7 +226,7 @@ export default function InventoryCard({ inv, wanted = [] }: { inv: MatchedInvent
               {listingTitle(inv)}
             </p>
             <p className="mt-0.5 text-sm text-lx-fg/55">
-              {[listingPlace(inv), inv.address?.tower && `Tower ${inv.address.tower}`]
+              {[listingPlace(inv), inv.address?.unitNumber, inv.address?.block && `Block ${inv.address.block}`, inv.address?.tower && `Tower ${inv.address.tower}`]
                 .filter(Boolean)
                 .join(" · ") || "Location not specified"}
             </p>

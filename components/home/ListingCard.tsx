@@ -53,6 +53,7 @@ export default function ListingCard({
   const ad = item.address ?? {};
   const details = [
     ad.society && ad.society !== item.project?.name ? ad.society : null,
+    ad.unitNumber ? ad.unitNumber : null,
     ad.block ? `Block ${ad.block}` : null,
     ad.tower ? `Tower ${ad.tower}` : null,
     typeof b.facing === "string" && b.facing ? `${humanize(b.facing)} facing` : null,
