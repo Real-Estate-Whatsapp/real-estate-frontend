@@ -43,7 +43,7 @@ export default function ListingDrawer({
           <div className="min-w-0 flex-1">
             {tx && (
               <span className="rounded-full border border-[#f5c84c]/50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f5c84c]">
-                {item.listingType === "requirement" ? `Wants to ${tx.toLowerCase()}` : tx}
+                {item.listingType === "requirement" ? (tx === "Rent" ? "Want for Rent" : `Want to ${tx}`) : tx}
               </span>
             )}
             <h2 className="mt-4 font-display text-3xl font-semibold tracking-tight">{listingTitle(item)}</h2>

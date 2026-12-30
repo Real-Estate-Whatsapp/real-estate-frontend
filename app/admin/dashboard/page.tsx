@@ -230,7 +230,7 @@ export default function DashboardPage() {
   const groups = useMemo(() => {
     const out: { label: string; items: FeedItem[] }[] = [];
     for (const it of items) {
-      const label = dayLabel(it.createdAt);
+      const label = dayLabel(it.poster?.postedAt || it.createdAt);
       const last = out[out.length - 1];
       if (last && last.label === label) last.items.push(it);
       else out.push({ label, items: [it] });
@@ -259,9 +259,8 @@ export default function DashboardPage() {
           />
           <StatTile
             label="With 100% match"
-            value={initialLoading ? undefined : withStrong}
-            loading={initialLoading}
-            hint={hasMore ? "loaded so far" : undefined}
+            value={stats?.withExact ?? (initialLoading ? undefined : withStrong)}
+            loading={!stats && initialLoading}
             accent
           />
         </div>

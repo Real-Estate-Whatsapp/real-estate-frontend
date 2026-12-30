@@ -111,7 +111,7 @@ export default function RequirementRow({ item }: { item: FeedItem }) {
           <div className="flex flex-wrap items-center gap-2">
             {tx && (
               <span className="rounded-full border border-[#d4a017]/50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-lx-gold">
-                {isReqBuy ? "Wants to buy" : tx === "Rent" ? "Wants to rent" : tx}
+                {isReqBuy ? "Want to Buy" : tx === "Rent" ? "Want for Rent" : tx}
               </span>
             )}
             <span className="text-[11px] tracking-wide text-lx-fg/50">

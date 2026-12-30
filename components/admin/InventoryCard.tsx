@@ -199,11 +199,30 @@ export default function InventoryCard({ inv, wanted = [] }: { inv: MatchedInvent
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-2 text-lg font-semibold leading-snug tracking-tight">
-              {tx && (
-                <span className="rounded-md bg-lx-fg/[0.06] px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-lx-fg/60">
-                  {tx}
+              <span className="flex items-center gap-1.5">
+                <span className="relative inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#f5c84c] to-[#d4a017] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-black shadow-[0_0_12px_rgba(212,160,23,0.55)] motion-safe:animate-[lxGlow_2s_ease-in-out_infinite]">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-black/70 motion-safe:animate-ping" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-black" />
+                  </span>
+                  Inventory
                 </span>
-              )}
+                {tx && (
+                  <span
+                    className={`relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white motion-safe:animate-[lxGlow_2s_ease-in-out_infinite] ${
+                      tx === "Rent"
+                        ? "bg-sky-500 shadow-[0_0_12px_rgba(14,165,233,0.6)]"
+                        : "bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.6)]"
+                    }`}
+                  >
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="absolute inline-flex h-full w-full rounded-full bg-white motion-safe:animate-ping" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-white" />
+                    </span>
+                    {tx === "Rent" ? "For Rent" : tx === "Sell" ? "For Sale" : tx}
+                  </span>
+                )}
+              </span>
               {listingTitle(inv)}
             </p>
             <p className="mt-0.5 text-sm text-lx-fg/55">

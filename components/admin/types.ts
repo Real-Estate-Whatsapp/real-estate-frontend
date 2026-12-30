@@ -60,7 +60,7 @@ export interface FeedResponse {
   items: FeedItem[];
   nextCursor: string | null;
   hasMore: boolean;
-  stats?: { total: number; today: number };
+  stats?: { total: number; today: number; withExact?: number };
 }
 
 export interface MatchDetail {

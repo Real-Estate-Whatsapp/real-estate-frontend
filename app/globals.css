@@ -186,3 +186,9 @@ body {
   }
   .fx-pin { animation: none; opacity: 1; }
 }
+
+/* Pulsing glow for live badges (Inventory / For Sale / For Rent). */
+@keyframes lxGlow {
+  0%, 100% { filter: brightness(1); transform: scale(1); }
+  50% { filter: brightness(1.15); transform: scale(1.04); }
+}
