@@ -37,6 +37,7 @@ const parseSession = (raw: string): AdminUser | null => {
 
 const NAV = [
   { href: "/admin/dashboard", label: "Dashboard" },
+  { href: "/admin/data", label: "Data AI" },
 ];
 
 export default function AdminLayout({
